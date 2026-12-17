@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Blind Lip Reading · Aria Codez</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101417;color:#f3f1eb;font:16px/1.45 system-ui,sans-serif}
+main{max-width:960px;width:92%;margin:clamp(18px,6vh,72px) auto}
+header,nav,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,footer,.line,small,time{font:12px/1.45 ui-monospace,Consolas,monospace;letter-spacing:.05em}
+header{color:#abe5c8;padding-bottom:16px;border-bottom:1px solid #394441}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.1em}
+svg{width:32px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
+h1{font:normal clamp(29px,4.9vw,53px)/1.1 Georgia,serif;letter-spacing:-.03em;margin:26px 0 18px;overflow-wrap:anywhere}
+.line{display:grid;grid-template-columns:1fr 1fr;text-align:center;color:#cad2d3;margin:12px auto 8px}
+figure{margin:0;position:relative;border:1px solid #3b4748;border-radius:12px;overflow:hidden;background:#080a0b}
+img{display:block;width:100%;max-height:50vh;object-fit:contain}
+figure:after{content:"";height:100%;width:2px;background:#101417;position:absolute;left:calc(50% - 1px);top:0}
+input{display:block;width:100%;accent-color:#99e9bf;cursor:pointer;margin:11px 0;height:28px}
+nav{flex-wrap:wrap}nav div,.chips{display:flex;flex-wrap:wrap;gap:7px}
+button{font:inherit;font-weight:550;font-size:14px;letter-spacing:-.01em;background:#20272b;color:#f3f1eb;border:1px solid #3a464b;border-radius:9px;min-height:42px;padding:10px 15px;cursor:pointer}
+button:hover{background:#2e3e40}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #ffc878;outline-offset:2px}
+#play,#reveal{background:#acf0cc;color:#09241b;border-color:#acf0cc}
+button[aria-pressed=true]{background:#284536;color:#b7f4d4;border-color:#7cae93}
+time{color:#acf0cc;font-size:14px;letter-spacing:0}
+section{margin-top:22px;border-top:1px solid #354142;padding-top:18px}
+.chips{margin:12px 0}p{color:#d6dfdf;max-width:72ch;overflow-wrap:anywhere}small{color:#a2b1b7}
+footer{color:#94a6a6;margin:24px 0;border-top:1px solid #354142;padding-top:14px}
+[hidden]{display:none!important}@media(max-width:600px){button{padding:8px 11px;font-size:13px}header,footer,.line,small{font-size:10px}nav time{width:100%;text-align:center}h1{margin:19px 0}.line{gap:4px}nav div{justify-content:center;width:100%}}
+</style></head>
+<body><main>
+<header><span class="logo"><svg aria-hidden="true" viewBox="0 0 36 24"><path d="M2 12Q11 1 18 6Q25 1 34 12Q18 30 2 12ZM2 12Q18 9 34 12Q19 19 2 12Z"/></svg>ARIA CODEZ</span><span>BLIND LIP READING</span></header>
+<h1 id="title">What did you see?</h1>
+<div class="line"><span>ORIGINAL CROP</span><span id="filter"></span></div>
+<figure><img id="frame" alt="Original and filtered views of the same frame"></figure>
+<input id="bar" type="range" min="0" step="1" value="0" aria-label="Source frame">
+<nav><div><button id="prev" aria-label="Previous frame">←</button><button id="play">Play</button><button id="next" aria-label="Next frame">→</button><button id="speed">0.5×</button></div><time id="stamp"></time></nav>
+<section><button id="reveal" hidden>Reveal first guess</button>
+<div id="ranges" class="chips" hidden></div><p id="detail"></p>
+<small id="meta"></small></section>
+<footer><span>PRIVATE · VIDEO ONLY</span><span>← → STEP &nbsp; SPACE PLAY</span></footer>
+</main>
+<script>
+"use strict";
+const data=/*DATA*/;
+const $=id=>document.getElementById(id), frames=data.frames, bar=$("bar"), end=frames.length-1;
+let i=0, speed=.5, playing=false, timer, visible=false, limit=end;
+bar.max=end;
+$("filter").textContent=data.glass?"GLASS + CONTRAST":"CONTRAST";
+$("meta").textContent=frames.length+" source frames · "+(data.estimate?"Some times estimated":"Source timestamps")+" · Filtered details can be misleading. Check the original.";
+function draw(j){
+ i=Math.max(0,Math.min(end,j));bar.value=i;
+ const [f,t]=frames[i];
+ $("frame").src="data:image/png;base64,"+data.images[i];
+ $("stamp").textContent="Frame "+f+"  /  "+t.toFixed(3)+" s";
+ bar.setAttribute("aria-valuetext",$("stamp").textContent);
+ $("prev").disabled=i===0;$("next").disabled=i===end;
+ $("detail").textContent="";
+ if(visible)data.phrases.forEach((p,k)=>{
+   const active=f>=p.start&&f<=p.end;
+   $("ranges").children[k].setAttribute("aria-pressed",String(active));
+   if(active)$("detail").textContent=p.note||"";
+ });
+}
+function stop(){clearTimeout(timer);playing=false;$("play").textContent="Play"}
+function seek(j){stop();limit=end;draw(j)}
+function tick(){
+ if(i>=limit){stop();limit=end;return}
+ timer=setTimeout(()=>{draw(i+1);tick()},Math.max(1,(frames[i+1][1]-frames[i][1])*1000/speed))
+}
+function toggle(){
+ if(playing){stop();return}
+ if(i>=end){limit=end;draw(0)}
+ playing=true;$("play").textContent="Pause";tick()
+}
+$("play").onclick=toggle;
+$("speed").onclick=()=>{speed=speed === .5 ? 1 : (speed === 1 ? .25 : .5);$("speed").textContent=speed+"×"};
+$("prev").onclick=()=>seek(i-1);$("next").onclick=()=>seek(i+1);bar.oninput=()=>seek(+bar.value);
+$("reveal").hidden=!data.guess;
+$("reveal").onclick=()=>{
+ stop();visible=!visible;limit=end;
+ $("title").textContent=visible?"“"+data.guess+"”":"What did you see?";
+ $("reveal").textContent=visible?"Hide first guess":"Reveal first guess";
+ $("ranges").replaceChildren();$("ranges").hidden=!visible;
+ if(visible)for(const p of data.phrases){
+   const b=document.createElement("button");b.textContent=p.text;
+   b.onclick=()=>{seek(p.start-frames[0][0]);limit=p.end-frames[0][0]};
+   $("ranges").append(b);
+ }
+ draw(i)
+};
+document.addEventListener("keydown",e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();seek(i+(e.key==="ArrowLeft"?-1:1))}
+ if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();toggle()}
+});
+draw(0)
+</script></body></html>

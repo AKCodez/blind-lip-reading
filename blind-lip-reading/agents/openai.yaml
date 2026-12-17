@@ -1,0 +1,4 @@
+interface:
+  display_name: "Blind Lip Reading"
+  short_description: "Guess a silent phrase and review the frames"
+  default_prompt: "Use $blind-lip-reading to read my silent test clip from the frames alone. Save your first guess, flag uncertain words, and make a private frame viewer if possible."

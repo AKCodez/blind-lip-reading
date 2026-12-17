@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.mov
+*.mp4
+*.avi
+*.mkv
+*.webm
+*.jpg
+*.png
+*.onnx
+*.pth
+review.html
+frames.json
+*.zip
